@@ -1,7 +1,16 @@
-// Sons do jogo com Audio do Three.js. Os buffers são gerados aqui,
-// então não dependem de downloads nem de arquivos de áudio externos.
+// Sons do jogo com Audio do Three.js. Os efeitos curtos são gerados aqui;
+// as músicas (contagem, corrida, vitória e derrota) vêm de src/assets.
 
 import * as THREE from 'three';
+
+import contagemUrl from '../assets/contagem.mp3';
+import musicaUrl from '../assets/musica.mp3';
+import vitoriaUrl from '../assets/vitoria.mp3';
+import derrotaUrl from '../assets/derrota.mp3';
+
+// volume de cada música (multiplicado pelo volume geral)
+const MUSIC_VOLUME = { contagem: 0.8, musica: 0.45, vitoria: 0.8, derrota: 0.8 };
+const MASTER_VOLUME = 0.6;
 
 export class Sounds {
   constructor({ racers, game = null, inputTarget = window }) {
@@ -27,7 +36,78 @@ export class Sounds {
     inputTarget.addEventListener('blur', this._blur);
     inputTarget.addEventListener('focus', this._focus);
     this._createLabel();
-    if (game) this.connect(game);
+    this._createMusic();
+    if (game) {
+      this.connect(game);
+      this._offState = game.on('state', ({ state, previous }) => this._onState(state, previous));
+    }
+  }
+
+  // músicas tocadas com <audio>: o arquivo da corrida é grande e assim
+  // começa a tocar enquanto ainda carrega
+  _createMusic() {
+    const make = (url, loop) => {
+      const audio = new Audio(url);
+      audio.loop = loop;
+      audio.preload = 'auto';
+      return audio;
+    };
+    this.music = {
+      contagem: make(contagemUrl, false),
+      musica: make(musicaUrl, true),
+      vitoria: make(vitoriaUrl, false),
+      derrota: make(derrotaUrl, false),
+    };
+    this._applyMusicVolume();
+  }
+
+  _applyMusicVolume() {
+    for (const [name, audio] of Object.entries(this.music)) {
+      audio.volume = this.enabled ? MUSIC_VOLUME[name] * MASTER_VOLUME : 0;
+    }
+  }
+
+  // toca uma música (do início, se restart) e para as outras
+  _playMusic(name, restart = true) {
+    for (const [key, audio] of Object.entries(this.music)) {
+      if (key === name) continue;
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    if (!name) return;
+    const audio = this.music[name];
+    if (restart) audio.currentTime = 0;
+    // play() falha se o navegador ainda não liberou o áudio; não é erro do jogo
+    audio.play().catch(() => {});
+  }
+
+  _onState(state, previous) {
+    switch (state) {
+      case 'countdown':
+        this._playMusic('contagem');
+        break;
+      case 'racing':
+        // ao sair da pausa a música continua de onde parou; a contagem
+        // pode terminar sozinha por cima do começo da música
+        if (previous === 'paused') this.music.musica.play().catch(() => {});
+        else {
+          this.music.vitoria.pause();
+          this.music.derrota.pause();
+          this.music.musica.currentTime = 0;
+          this.music.musica.play().catch(() => {});
+        }
+        break;
+      case 'paused':
+        this.music.contagem.pause();
+        this.music.musica.pause();
+        break;
+      case 'finished':
+        this._playMusic(this.game?.result?.victory ? 'vitoria' : 'derrota');
+        break;
+      default: // menu
+        this._playMusic(null);
+        break;
+    }
   }
 
   unlock() {
@@ -50,7 +130,7 @@ export class Sounds {
       this.listener.context.resume().then(() => this._updateLabel()).catch(() => {
         this.label.textContent = 'Som indisponível';
       });
-      this.listener.setMasterVolume(this.enabled ? 0.6 : 0);
+      this.listener.setMasterVolume(this.enabled ? MASTER_VOLUME : 0);
       this._updateLabel();
     } catch (error) {
       // uma falha de áudio não interrompe a corrida
@@ -86,7 +166,8 @@ export class Sounds {
 
   setEnabled(enabled) {
     this.enabled = enabled;
-    this.listener?.setMasterVolume(enabled ? 0.6 : 0);
+    this.listener?.setMasterVolume(enabled ? MASTER_VOLUME : 0);
+    this._applyMusicVolume();
     this._updateLabel();
   }
 
@@ -167,6 +248,8 @@ export class Sounds {
 
   dispose() {
     this.reset();
+    this._playMusic(null);
+    this._offState?.();
     if (this.engine?.isPlaying) this.engine.stop();
     this.engine?.disconnect();
     this.listener?.removeFromParent();
