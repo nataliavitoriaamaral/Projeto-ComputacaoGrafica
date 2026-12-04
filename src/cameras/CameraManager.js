@@ -334,7 +334,7 @@ export class CameraManager {
       '[+/-] FOV   [H] esconde este painel',
       '[Setas/WASD] pilotar   [Espaço/Shift] pulo e drift   [E/X] item',
       '[Esc] pausa   [R] reinicia   [F] física',
-      '[L] ambiente   [K] sol   [0] holofote',
+      '[L] ambiente   [K] sol   [0] holofote   [G] faróis',
       '[Enter] começa a corrida / joga de novo',
     ];
     this.hud.textContent = lines.join('\n');

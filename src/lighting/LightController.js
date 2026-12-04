@@ -4,6 +4,9 @@ export class LightController {
     constructor(scene) {
         this.scene = scene;
         this.lights = {};
+        // faróis dos karts: um SpotLight por kart, preso ao próprio kart
+        this.lights.kartHeadlight = [];
+        this.headlightsOn = true;
         
         this.initLights();
         this.setupKeyboardShortcuts();
@@ -90,6 +93,11 @@ export class LightController {
                 this.lights.sun.visible = !this.lights.sun.visible;
                 console.log('Luz Direcional:', this.lights.sun.visible ? 'ON' : 'OFF');
             }
+            // G: faróis dos karts
+            if (event.key === 'G' || event.key === 'g') {
+                this.setHeadlights(!this.headlightsOn);
+                console.log('Faróis:', this.headlightsOn ? 'ON' : 'OFF');
+            }
             // 0: holofote
             if (event.key === '0') {
                 this.lights.trackSpot.visible = !this.lights.trackSpot.visible;
@@ -100,7 +108,9 @@ export class LightController {
 
     // liga ou desliga uma luz, para isolar a contribuição de cada fonte
     toggleLight(lightName, enabled) {
-        if (this.lights[lightName]) {
+        if (lightName === 'kartHeadlight') {
+            this.setHeadlights(enabled);
+        } else if (this.lights[lightName]) {
             this.lights[lightName].visible = enabled;
         }
     }
@@ -111,10 +121,48 @@ export class LightController {
         }
     }
 
-    // reposiciona luzes que acompanham o kart (ainda não há nenhuma)
-    update(kartPosition) {
-        if (this.lights.kartHeadlight && kartPosition) {
-            this.lights.kartHeadlight.position.copy(kartPosition);
-        }
+    // Faróis: um SpotLight branco-amarelado no bico do kart, apontado para a
+    // frente (+Z local), e duas lanternas emissivas. Como tudo é filho do
+    // kart, os faróis acompanham posição e rotação sem update a cada frame.
+    // Sem sombra, para não pesar com quatro karts na pista.
+    addKartHeadlights(racer) {
+        const kart = racer.kart ?? racer;
+        const y = (kart.wheelRadius ?? 0.32) + 0.08;
+
+        const headlight = new THREE.SpotLight(0xfff2cc, 40, 28, Math.PI / 6, 0.45, 2);
+        headlight.position.set(0, y, 0.98);
+        headlight.target.position.set(0, 0, 10); // um pouco para baixo, ilumina o asfalto
+        headlight.castShadow = false;
+        kart.add(headlight);
+        kart.add(headlight.target);
+
+        const lampMaterial = new THREE.MeshStandardMaterial({
+            color: 0xffffff, emissive: 0xfff2cc, emissiveIntensity: 2,
+        });
+        const lampGeometry = new THREE.CircleGeometry(0.07, 16);
+        const lamps = [-0.3, 0.3].map((x) => {
+            const lamp = new THREE.Mesh(lampGeometry, lampMaterial);
+            lamp.position.set(x, y, 0.96); // logo à frente do bico (z 0.86 + 0.09)
+            kart.add(lamp);
+            return lamp;
+        });
+
+        headlight.userData.lamps = lamps;
+        headlight.userData.lampMaterial = lampMaterial;
+        this._applyHeadlight(headlight);
+        this.lights.kartHeadlight.push(headlight);
+        return headlight;
+    }
+
+    setHeadlights(enabled) {
+        this.headlightsOn = enabled;
+        this.lights.kartHeadlight.forEach((light) => this._applyHeadlight(light));
+    }
+
+    // a lâmpada apagada continua visível, só sem brilho
+    _applyHeadlight(light) {
+        light.visible = this.headlightsOn;
+        light.userData.lampMaterial.emissiveIntensity = this.headlightsOn ? 2 : 0;
+        light.userData.lampMaterial.color.set(this.headlightsOn ? 0xffffff : 0x999999);
     }
 }

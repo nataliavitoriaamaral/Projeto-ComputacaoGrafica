@@ -388,6 +388,7 @@ ROSTER.forEach(async ({ name, kartPreset, characterFactory }, slot) => {
     racer.idleWheelSpeed = 4; // rodas girando no lugar, esperando o start
     scene.add(racer);
     racers.push(racer);
+    lightController.addKartHeadlights(racer); // faróis acesos ([G] liga/desliga)
     if (name === 'Mario') {
       // as câmeras 4 e 5 seguem o alvoCamera do jogador, que acompanha o
       // kart mas não gira junto quando ele roda
