@@ -283,7 +283,7 @@ export class Character extends THREE.Group {
 export function createMario(overrides = {}) {
   return new Character({
     name: 'Mario',
-    url: '/models/mario/scene.gltf',
+    url: `${import.meta.env.BASE_URL}models/mario/scene.gltf`,
     targetHeight: 1.4,
     // o GLTFLoader tira o ':' dos nomes ("mixamorig:LeftArm" vira "mixamorigLeftArm")
     arms: [
@@ -298,7 +298,7 @@ export function createMario(overrides = {}) {
 export function createLuigi(overrides = {}) {
   return new Character({
     name: 'Luigi',
-    url: '/models/luigi/scene.gltf',
+    url: `${import.meta.env.BASE_URL}models/luigi/scene.gltf`,
     targetHeight: 1.5,
     materialMapMirrors: [['Material_51', 'Material_52']],
     arms: [
@@ -315,7 +315,7 @@ export function createLuigi(overrides = {}) {
 export function createPeach(overrides = {}) {
   return new Character({
     name: 'Peach',
-    url: '/models/Peach/scene.gltf',
+    url: `${import.meta.env.BASE_URL}models/Peach/scene.gltf`,
     targetHeight: 1.6,
     // esqueleto do Mixamo, com nomes no mesmo padrão do Mario
     arms: [
@@ -330,7 +330,7 @@ export function createPeach(overrides = {}) {
 export function createBowser(overrides = {}) {
   return new Character({
     name: 'Bowser',
-    url: '/models/Bowser/scene.gltf',
+    url: `${import.meta.env.BASE_URL}models/Bowser/scene.gltf`,
     targetHeight: 1.7,
     // endireita a coluna, que vem curvada para frente
     posture: [

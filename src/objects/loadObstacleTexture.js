@@ -5,7 +5,7 @@ const textures = new Map();
 
 export function loadObstacleTexture(name) {
   if (!textures.has(name)) {
-    const texture = loader.load(`/textures/${name}.svg`);
+    const texture = loader.load(`${import.meta.env.BASE_URL}textures/${name}.svg`);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = THREE.RepeatWrapping;
     texture.anisotropy = 8;
